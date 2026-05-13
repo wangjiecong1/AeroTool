@@ -5,6 +5,7 @@ export const StyledJsonCompare = styled.div`
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
+    align-items: stretch;
   }
 
   .json-grid.single {
@@ -13,6 +14,8 @@ export const StyledJsonCompare = styled.div`
 
   .editor-panel {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   .diff-editor {

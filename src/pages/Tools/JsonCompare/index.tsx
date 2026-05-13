@@ -20,7 +20,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import { StyledJsonCompare } from './styles';
 
-type DiffStatus = 'equal' | 'added' | 'removed' | 'changed' | 'type';
+type DiffStatus = 'equal' | 'added' | 'removed' | 'changed';
 type Side = 'left' | 'right';
 
 interface ParsedJson {
@@ -29,19 +29,23 @@ interface ParsedJson {
   error: string;
 }
 
-interface FlatValue {
-  type: string;
-  display: string;
-}
-
 interface DiffLine {
-  path: string;
+  id: string;
   status: DiffStatus;
   leftText: string;
   rightText: string;
+  leftLineNumber?: number;
+  rightLineNumber?: number;
 }
 
 const emptyParsed: ParsedJson = { value: null, formatted: '', error: '' };
+const minEditorRows = 14;
+const maxEditorRows = 24;
+
+const getEditorRows = (values: string[]) => {
+  const maxLines = Math.max(...values.map((value) => value.split('\n').length), minEditorRows);
+  return Math.min(maxLines, maxEditorRows);
+};
 
 const parseJson = (text: string): ParsedJson => {
   if (!text.trim()) return emptyParsed;
@@ -58,91 +62,104 @@ const parseJson = (text: string): ParsedJson => {
   }
 };
 
-const getValueType = (value: unknown) => {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'array';
-  return typeof value;
+type DiffOp = {
+  status: DiffStatus;
+  leftText?: string;
+  rightText?: string;
+  leftLineNumber?: number;
+  rightLineNumber?: number;
 };
 
-const displayValue = (value: unknown) => {
-  if (typeof value === 'string') return JSON.stringify(value);
-  if (value === undefined) return 'undefined';
-  return JSON.stringify(value);
-};
+const createFormattedDiffLines = (leftFormatted: string, rightFormatted: string) => {
+  const leftLines = leftFormatted.split('\n');
+  const rightLines = rightFormatted.split('\n');
+  const dp = Array.from({ length: leftLines.length + 1 }, () => Array(rightLines.length + 1).fill(0));
 
-const childPath = (path: string, key: string | number) => {
-  if (typeof key === 'number') return `${path}[${key}]`;
-  return /^[A-Za-z_$][\w$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`;
-};
-
-const flattenJson = (value: unknown, path = '$', output = new Map<string, FlatValue>()) => {
-  const type = getValueType(value);
-  output.set(path, { type, display: displayValue(value) });
-
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => flattenJson(item, childPath(path, index), output));
-    return output;
+  for (let leftIndex = leftLines.length - 1; leftIndex >= 0; leftIndex -= 1) {
+    for (let rightIndex = rightLines.length - 1; rightIndex >= 0; rightIndex -= 1) {
+      dp[leftIndex][rightIndex] =
+        leftLines[leftIndex] === rightLines[rightIndex]
+          ? dp[leftIndex + 1][rightIndex + 1] + 1
+          : Math.max(dp[leftIndex + 1][rightIndex], dp[leftIndex][rightIndex + 1]);
+    }
   }
 
-  if (value && typeof value === 'object') {
-    Object.entries(value as Record<string, unknown>).forEach(([key, item]) => {
-      flattenJson(item, childPath(path, key), output);
-    });
+  const ops: DiffOp[] = [];
+  let leftIndex = 0;
+  let rightIndex = 0;
+
+  while (leftIndex < leftLines.length || rightIndex < rightLines.length) {
+    if (leftIndex < leftLines.length && rightIndex < rightLines.length && leftLines[leftIndex] === rightLines[rightIndex]) {
+      ops.push({
+        status: 'equal',
+        leftText: leftLines[leftIndex],
+        rightText: rightLines[rightIndex],
+        leftLineNumber: leftIndex + 1,
+        rightLineNumber: rightIndex + 1,
+      });
+      leftIndex += 1;
+      rightIndex += 1;
+    } else if (rightIndex >= rightLines.length || (leftIndex < leftLines.length && dp[leftIndex + 1][rightIndex] >= dp[leftIndex][rightIndex + 1])) {
+      ops.push({
+        status: 'removed',
+        leftText: leftLines[leftIndex],
+        leftLineNumber: leftIndex + 1,
+      });
+      leftIndex += 1;
+    } else {
+      ops.push({
+        status: 'added',
+        rightText: rightLines[rightIndex],
+        rightLineNumber: rightIndex + 1,
+      });
+      rightIndex += 1;
+    }
   }
 
-  return output;
-};
+  const rows: DiffLine[] = [];
+  let opIndex = 0;
 
-const isContainerType = (type: string) => type === 'object' || type === 'array';
+  while (opIndex < ops.length) {
+    const current = ops[opIndex];
 
-const createDiffLines = (leftValue: unknown, rightValue: unknown) => {
-  const leftMap = flattenJson(leftValue);
-  const rightMap = flattenJson(rightValue);
-  const paths = Array.from(new Set([...Array.from(leftMap.keys()), ...Array.from(rightMap.keys())])).sort((a, b) =>
-    a.localeCompare(b),
-  );
-
-  return paths.map<DiffLine>((path) => {
-    const left = leftMap.get(path);
-    const right = rightMap.get(path);
-
-    if (!left && right) {
-      return { path, status: 'added', leftText: '', rightText: `${path}: ${right.display}` };
+    if (current.status === 'equal') {
+      rows.push({
+        id: `equal-${opIndex}`,
+        status: 'equal',
+        leftText: current.leftText || '',
+        rightText: current.rightText || '',
+        leftLineNumber: current.leftLineNumber,
+        rightLineNumber: current.rightLineNumber,
+      });
+      opIndex += 1;
+      continue;
     }
 
-    if (left && !right) {
-      return { path, status: 'removed', leftText: `${path}: ${left.display}`, rightText: '' };
+    const removed: DiffOp[] = [];
+    const added: DiffOp[] = [];
+
+    while (opIndex < ops.length && ops[opIndex].status !== 'equal') {
+      if (ops[opIndex].status === 'removed') removed.push(ops[opIndex]);
+      if (ops[opIndex].status === 'added') added.push(ops[opIndex]);
+      opIndex += 1;
     }
 
-    if (!left || !right) {
-      return { path, status: 'equal', leftText: '', rightText: '' };
+    const pairCount = Math.max(removed.length, added.length);
+    for (let index = 0; index < pairCount; index += 1) {
+      const left = removed[index];
+      const right = added[index];
+      rows.push({
+        id: `diff-${rows.length}`,
+        status: left && right ? 'changed' : left ? 'removed' : 'added',
+        leftText: left?.leftText || '',
+        rightText: right?.rightText || '',
+        leftLineNumber: left?.leftLineNumber,
+        rightLineNumber: right?.rightLineNumber,
+      });
     }
+  }
 
-    if (left.type !== right.type) {
-      return {
-        path,
-        status: 'type',
-        leftText: `${path}: ${left.display}  // ${left.type}`,
-        rightText: `${path}: ${right.display}  // ${right.type}`,
-      };
-    }
-
-    if (!isContainerType(left.type) && left.display !== right.display) {
-      return {
-        path,
-        status: 'changed',
-        leftText: `${path}: ${left.display}`,
-        rightText: `${path}: ${right.display}`,
-      };
-    }
-
-    return {
-      path,
-      status: 'equal',
-      leftText: `${path}: ${left.display}`,
-      rightText: `${path}: ${right.display}`,
-    };
-  });
+  return rows;
 };
 
 const stripJsonComments = (input: string) => {
@@ -201,9 +218,13 @@ const normalizeSingleQuotedStrings = (input: string) => {
     const current = input[index];
 
     if (!quote) {
-      if (current === '"' || current === "'") {
+      if (current === '"') {
         quote = current;
-        buffer = current === "'" ? '' : current;
+        output += current;
+        escaped = false;
+      } else if (current === "'") {
+        quote = current;
+        buffer = '';
         escaped = false;
       } else {
         output += current;
@@ -298,11 +319,15 @@ export default function JsonCompare() {
 
     const left = parseJson(leftJson);
     const right = parseJson(rightJson);
-    const lines = left.error || right.error ? [] : createDiffLines(left.value, right.value);
+    const lines = left.error || right.error ? [] : createFormattedDiffLines(left.formatted, right.formatted);
     return { left, right, lines, isReady: true };
   }, [compareEnabled, leftJson, rightJson]);
 
   const changedCount = compareState.lines.filter((line) => line.status !== 'equal').length;
+  const editorRows = useMemo(
+    () => getEditorRows(compareEnabled ? [leftJson, rightJson] : [leftJson]),
+    [compareEnabled, leftJson, rightJson],
+  );
 
   const updateSide = (side: Side, value: string) => {
     if (side === 'left') {
@@ -382,7 +407,7 @@ export default function JsonCompare() {
       <TextField
         fullWidth
         multiline
-        minRows={14}
+        rows={editorRows}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder='{"name":"效率工具箱","version":1}'
@@ -471,17 +496,17 @@ export default function JsonCompare() {
                   </Box>
                   <Box className="diff-body">
                     <Box className="diff-pane">
-                      {compareState.lines.map((line, index) => (
-                        <Box className={`diff-row ${line.status}`} key={`left-${line.path}`}>
-                          <span className="line-number">{index + 1}</span>
+                      {compareState.lines.map((line) => (
+                        <Box className={`diff-row ${line.status}`} key={`left-${line.id}`}>
+                          <span className="line-number">{line.leftLineNumber || ''}</span>
                           <code>{line.leftText}</code>
                         </Box>
                       ))}
                     </Box>
                     <Box className="diff-pane">
-                      {compareState.lines.map((line, index) => (
-                        <Box className={`diff-row ${line.status}`} key={`right-${line.path}`}>
-                          <span className="line-number">{index + 1}</span>
+                      {compareState.lines.map((line) => (
+                        <Box className={`diff-row ${line.status}`} key={`right-${line.id}`}>
+                          <span className="line-number">{line.rightLineNumber || ''}</span>
                           <code>{line.rightText}</code>
                         </Box>
                       ))}
