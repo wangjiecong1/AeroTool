@@ -1,0 +1,48 @@
+{
+  "name": "my-lab",
+  "version": "0.1.0",
+  "private": true,
+  "proxy": "http://127.0.0.1:3001",
+  "dependencies": {
+    "@awesomeqr/react": "^0.1.2-rc.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.0.0",
+    "@mui/material": "^9.0.0",
+    "@types/node": "^25.6.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/styled-components": "^5.1.36",
+    "history": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "mui-color-input": "^8.0.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "react-router-dom": "^7.14.1",
+    "react-scripts": "5.0.1",
+    "styled-components": "^6.4.0",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject",
+    "deploy": "npm run build && ssh root@150.158.39.84 \"rm -rf /var/www/html/*\" && scp -r build/* root@150.158.39.84:/var/www/html/"
+  },
+  "eslintConfig": {
+    "extends": "react-app"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}

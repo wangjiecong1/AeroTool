@@ -1,0 +1,15 @@
+{
+  "short_name": "效率工具箱",
+  "name": "效率工具箱",
+  "icons": [
+    {
+      "src": "Efficiency_Toolbox.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#000000",
+  "background_color": "#ffffff"
+}
