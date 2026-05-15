@@ -10,6 +10,7 @@ import { tools } from './tools';
 import QRCode from './QRCode';
 import ImageConverter from './ImageConverter';
 import JsonCompare from './JsonCompare';
+import TravelPersonality from './TravelPersonality';
 
 export default function Tools() {
   const { toolId } = useParams<{ toolId: string }>();
@@ -79,19 +80,23 @@ export default function Tools() {
             <p className="tool-desc">{currentTool.desc}</p>
           </div>
 
-          <Card sx={{ borderRadius: 3, boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
-            <CardContent sx={{ p: 4, '&:last-child': { pb: 4 } }}>
-              {activeTool === 'qr-code' && <QRCode />}
-              {activeTool === 'img-webp' && <ImageConverter />}
-              {activeTool === 'doc-diff' && <JsonCompare />}
-              {activeTool !== 'qr-code' && activeTool !== 'img-webp' && activeTool !== 'doc-diff' && (
-                <p className="placeholder-text">
-                  工具界面开发中... <br />
-                  选择左侧或使用 ⌘K 搜索切换工具
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          {activeTool === 'travel-personality' ? (
+            <TravelPersonality />
+          ) : (
+            <Card sx={{ borderRadius: 3, boxShadow: 'none', border: '1px solid', borderColor: 'divider' }}>
+              <CardContent sx={{ p: 4, '&:last-child': { pb: 4 } }}>
+                {activeTool === 'qr-code' && <QRCode />}
+                {activeTool === 'img-webp' && <ImageConverter />}
+                {activeTool === 'doc-diff' && <JsonCompare />}
+                {activeTool !== 'qr-code' && activeTool !== 'img-webp' && activeTool !== 'doc-diff' && (
+                  <p className="placeholder-text">
+                    工具界面开发中... <br />
+                    选择左侧或使用 ⌘K 搜索切换工具
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </StyledTools>
       </Layout>
 

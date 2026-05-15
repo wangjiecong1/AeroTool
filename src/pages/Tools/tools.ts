@@ -8,7 +8,7 @@ export interface Tool {
   desc: string;
   icon: string;
   iconSrc?: string;
-  category: '热门' | '文档排版' | '媒体处理' | '数据转换';
+  category: '热门' | '文档排版' | '媒体处理' | '数据转换' | '趣味测试';
 }
 
 export const tools: Tool[] = [
@@ -86,6 +86,14 @@ export const tools: Tool[] = [
     iconSrc: QRCodeToolIcon,
     category: '数据转换',
   },
+  {
+    id: 'travel-personality',
+    name: '旅行性格',
+    title: '旅行性格测试',
+    desc: '用几道题了解你的旅行偏好与出行风格。',
+    icon: '✈️',
+    category: '趣味测试',
+  },
 ];
 
-export const categories = ['热门', '文档排版', '媒体处理', '数据转换'] as const;
+export const categories = ['热门', '文档排版', '媒体处理', '数据转换', '趣味测试'] as const;
