@@ -2,6 +2,9 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StyledWelcome } from './styles';
 
+const writingPath =
+  'M 150 118 C 236 70, 314 76, 392 110 S 544 148, 636 98 S 748 70, 816 112';
+
 export default function Welcome() {
   const navigate = useNavigate();
   const enterTools = () => {
@@ -13,48 +16,78 @@ export default function Welcome() {
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - left) / width) * 100;
     const y = ((event.clientY - top) / height) * 100;
-    const dx = x - 50;
-    const dy = y - 50;
 
     event.currentTarget.style.setProperty('--pointer-x', `${x}%`);
     event.currentTarget.style.setProperty('--pointer-y', `${y}%`);
-    event.currentTarget.style.setProperty('--tilt-z', `${dx * 0.045}deg`);
-    event.currentTarget.style.setProperty('--tilt-y', `${dy * -0.02}deg`);
+    event.currentTarget.style.setProperty('--pointer-alpha', '1');
   };
 
   const resetPointer = (event: React.PointerEvent<HTMLDivElement>) => {
     event.currentTarget.style.setProperty('--pointer-x', '50%');
     event.currentTarget.style.setProperty('--pointer-y', '48%');
-    event.currentTarget.style.setProperty('--tilt-z', '0deg');
-    event.currentTarget.style.setProperty('--tilt-y', '0deg');
+    event.currentTarget.style.setProperty('--pointer-alpha', '0');
   };
 
   return (
     <StyledWelcome onPointerMove={handlePointerMove} onPointerLeave={resetPointer}>
       <div className="aero-scene" aria-hidden="true">
-        <div className="star-field star-field-one" />
-        <div className="star-field star-field-two" />
-        <div className="cursor-glow" />
-        <div className="cursor-reticle" />
-        <div className="grid-floor" />
-        <div className="horizon-line" />
-        <div className="radar-ring ring-one" />
-        <div className="radar-ring ring-two" />
-        <div className="radar-ring ring-three" />
-        <div className="flight-path path-one" />
-        <div className="flight-path path-two" />
-        <div className="tool-chip chip-json">JSON</div>
-        <div className="tool-chip chip-qr">QR</div>
-        <div className="tool-chip chip-img">IMG</div>
-        <div className="tool-chip chip-doc">DOC</div>
+        <div className="backdrop-depth" />
+        <div className="light-veil" />
+        <div className="star-field" />
+        <div className="star-glints" />
+        <div className="pointer-stars" />
+        <div className="ground-mist" />
       </div>
 
       <div className="content">
         <span className="label">Smart Utility Lab</span>
-        <h1 className="title">AeroTool</h1>
+        <h1 className="title" aria-label="AeroTool">
+          <svg className="wordmark" viewBox="0 0 920 220" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="wordmarkStroke" x1="0%" y1="50%" x2="100%" y2="50%">
+                <stop offset="0%" stopColor="#f8fbff" />
+                <stop offset="48%" stopColor="#7ef4ff" />
+                <stop offset="100%" stopColor="#f9fbff" />
+              </linearGradient>
+              <linearGradient id="wordmarkFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(255,255,255,0.78)" />
+                <stop offset="48%" stopColor="rgba(216,245,255,0.66)" />
+                <stop offset="100%" stopColor="rgba(255,255,255,0.76)" />
+              </linearGradient>
+              <filter id="wordmarkGlow" x="-24%" y="-44%" width="148%" height="188%">
+                <feGaussianBlur stdDeviation="2.4" result="blur" />
+                <feColorMatrix
+                  in="blur"
+                  type="matrix"
+                  values="0 0 0 0 0.22 0 0 0 0 0.88 0 0 0 0 1 0 0 0 0.72 0"
+                />
+                <feMerge>
+                  <feMergeNode />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <text className="wordmark-shadow" x="50%" y="124" textAnchor="middle">
+              AeroTool
+            </text>
+            <text className="wordmark-guide" x="50%" y="124" textAnchor="middle">
+              AeroTool
+            </text>
+            <text className="wordmark-stroke" x="50%" y="124" textAnchor="middle" filter="url(#wordmarkGlow)">
+              AeroTool
+            </text>
+            <text className="wordmark-fill" x="50%" y="124" textAnchor="middle">
+              AeroTool
+            </text>
+            <path className="writing-trail" d={writingPath} />
+            <circle className="writing-tip" r="5">
+              <animateMotion dur="2.9s" begin="0.18s" fill="freeze" path={writingPath} />
+            </circle>
+          </svg>
+        </h1>
         <p className="subtitle">
-          简洁高效的在线工具，帮助你快速完成日常任务，
-          告别繁琐，享受流畅的工作体验。
+          简洁、高效、专注的在线工具集合。把日常任务交给更轻盈的界面，
+          让工作从打开的第一秒就进入状态。
         </p>
         <div className="button-group">
           <button className="button-primary" onClick={enterTools}>
